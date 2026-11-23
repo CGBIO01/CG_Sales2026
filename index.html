@@ -196,7 +196,15 @@ tr:hover td{background:#FFF8F4}
 .mom-dn{color:#1565C0;font-weight:700}
 .mom-eq{color:#888;font-weight:600}
 .mom-note{font-size:12px;color:#888;margin-top:4px}
-.mom-copy{position:absolute;top:12px;right:14px;padding:5px 12px;border-radius:6px;border:1.5px solid #EC6900;background:#fff;color:#EC6900;font-size:11px;font-weight:700;cursor:pointer;font-family:Pretendard,sans-serif}
+.fold-head{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.mom-box .fold-head .mom-ttl{margin-bottom:0}
+.mom-box:not(.folded) .fold-head{margin-bottom:8px}
+.fold-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.fold-btn{flex-shrink:0;width:26px;height:26px;border-radius:50%;border:1.5px solid #E0E0E0;background:#fff;display:inline-flex;align-items:center;justify-content:center;color:#EC6900;font-size:14px;font-weight:700;transition:transform .2s}
+.fold-head:hover .fold-btn{border-color:#EC6900}
+.fold.folded .fold-btn{transform:rotate(-90deg)}
+.fold.folded .fold-body{display:none}
+.mom-copy{padding:5px 12px;border-radius:6px;border:1.5px solid #EC6900;background:#fff;color:#EC6900;font-size:11px;font-weight:700;cursor:pointer;font-family:Pretendard,sans-serif}
 .mom-copy:hover{background:#FFF3E0}
 .mom-long{margin-top:8px;padding-top:8px;border-top:1px dashed #FFD9B8}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;margin:3px 4px 0 0;border-radius:12px;background:#fff;border:1px solid #FFE0B2;font-size:11.5px;color:#333}
@@ -1070,18 +1078,27 @@ function renderMoM(m){
   L.push([`<div class="mom-note">※ 영업팀 수금대상액: ${e1(cP)}억 → ${e1(cC)}억 (${sgn(cDl)}${Math.abs(cDl/1e8).toFixed(1)}억)</div>`, '']);
 
   const text=[`■ ${yy(m)}월 채권 현황`, ...L.map(x=>x[1]).filter(Boolean), '', '※ 회전지연처에 대해서는 담당자 확인 후 빠른 회수가 될 수 있도록 해주세요.'].join('\n');
-  el.innerHTML=`<div class="mom-box">
-    <button class="mom-copy" onclick="copyMoM()">요약 복사</button>
-    <div class="mom-ttl">■ 전월 대비 요약 (${ML[p]} → ${ML[m]})</div>
-    ${L.map(x=>x[0]).join('')}</div>`;
+  el.innerHTML=`<div class="mom-box fold${isOpen('mom')?'':' folded'}" data-fold="mom">
+    <div class="fold-head" onclick="toggleFold(this)">
+      <div class="mom-ttl">■ 전월 대비 요약 (${ML[p]} → ${ML[m]})</div>
+      <div class="fold-tools"><button class="mom-copy" onclick="event.stopPropagation();copyMoM()">요약 복사</button><span class="fold-btn" title="펼치기 / 접기">▾</span></div>
+    </div>
+    <div class="fold-body">${L.map(x=>x[0]).join('')}</div></div>`;
   el.dataset.text=text;
   renderLong(m);
+}
+// 펼치기/접기 (상태는 이 브라우저에 기억, 처음엔 접힘)
+function isOpen(k){ try{ return localStorage.getItem('cgbio_fold_'+k)==='1'; }catch(e){ return false; } }
+function toggleFold(head){
+  const box=head.closest('.fold'), open=!box.classList.toggle('folded');
+  try{ localStorage.setItem('cgbio_fold_'+box.dataset.fold, open?'1':'0'); }catch(e){}
 }
 function copyMoM(){
   const t=document.getElementById('mom1').dataset.text||'';
   const done=()=>{const b=document.querySelector('.mom-copy');if(b){b.textContent='복사됨 ✓';setTimeout(()=>b.textContent='요약 복사',1500);}};
-  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done);return;}
-  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done();
+  const legacy=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done();};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,legacy);return;}
+  legacy();
 }
 
 // ── 장기 회전지연처 표 (실회전일 − 기준회전일 ≥ 90일) ──
@@ -1092,9 +1109,10 @@ function renderLong(m){
     .map(r=>({r,dd:r[ri]-r[4],amt:age?(age[r[2]]||0):null}))
     .sort((a,b)=>b.dd-a.dd||b.r[bi]-a.r[bi]);
   const tB=rows.reduce((s,x)=>s+x.r[bi],0), tA=age?rows.reduce((s,x)=>s+x.amt,0):null;
-  el.innerHTML=`<div class="sec-title-wrap"><div class="sec-title">장기 회전지연처 (${ML[m]} · 지연 90일 이상 · ${rows.length}곳)</div>
-    <span class="long-sum">채권 ${commaR(tB)}${tA!==null?` · 회전지연금액 ${commaR(tA)}`:''}</span></div>
-    <div class="long-wrap"><table><thead><tr>
+  el.innerHTML=`<div class="fold${isOpen('long')?'':' folded'}" data-fold="long">
+    <div class="sec-title-wrap fold-head" onclick="toggleFold(this)"><div class="sec-title">장기 회전지연처 (${ML[m]} · 지연 90일 이상 · ${rows.length}곳)</div>
+    <span class="long-sum">채권 ${commaR(tB)}${tA!==null?` · 회전지연금액 ${commaR(tA)}`:''}</span><span class="fold-btn" title="펼치기 / 접기">▾</span></div>
+    <div class="fold-body"><div class="long-wrap"><table><thead><tr>
       <th>사무소</th><th>담당자</th><th>거래처명</th><th>거래구분</th><th class="r">기준회전일</th><th class="r">실회전일</th>
       <th class="r">지연일수</th><th class="r">지연개월</th><th class="r">채권</th><th class="r">회전지연금액</th>
     </tr></thead><tbody>${rows.length?rows.map(x=>`<tr>
@@ -1106,7 +1124,7 @@ function renderLong(m){
       <td class="r" style="color:#C62828;font-weight:700">${x.amt===null?'-':commaR(x.amt)}</td></tr>`).join('')
       :'<tr><td colspan="10" class="empty">해당 거래처가 없습니다</td></tr>'}</tbody></table>
     ${age?'':'<div class="fnote" style="padding-top:6px">※ 이 달은 엑셀에 연령분석(Data 시트)이 없어 회전지연금액을 표시하지 않습니다.</div>'}
-    <div class="fnote" style="padding-top:6px">※ 지연일수 = 실회전일 − 기준회전일 · 지연개월 = 지연일수 ÷ 30 · 회전지연금액 = 연령분석 구간 중 기준회전일을 넘긴 구간의 잔액 합계</div></div>`;
+    <div class="fnote" style="padding-top:6px">※ 지연일수 = 실회전일 − 기준회전일 · 지연개월 = 지연일수 ÷ 30 · 회전지연금액 = 연령분석 구간 중 기준회전일을 넘긴 구간의 잔액 합계</div></div></div></div>`;
 }
 
 // ── ⑤ 마이너스(-) 채권 ──
