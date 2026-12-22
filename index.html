@@ -591,7 +591,7 @@ function resolveNames(list){
 }
 const FSET = {};
 for(const m in FLAGS) FSET[m] = {d:resolveNames(FLAGS[m].d), c:resolveNames(FLAGS[m].c), e:resolveNames(FLAGS[m].e||[])}; /* ENHANCE v4 */
-const isE = (r,m) => !!(FSET[m] && FSET[m].e.has(RIDX.get(r)));
+/* ENHANCE v5 */ const isE = (r,m) => !!(FSET[m] && FSET[m].e.has(RIDX.get(r)));
 const isD = (r,m) => !!(FSET[m] && FSET[m].d.has(RIDX.get(r)));
 const isC = (r,m) => !!(FSET[m] && FSET[m].c.has(RIDX.get(r)));
 
@@ -1079,9 +1079,6 @@ function renderMoM(m){
     const cOff=Object.keys({...pc.c,...hc.c}).filter(o=>(pc.c[o]||0)!==(hc.c[o]||0)).map(o=>`${shortO(o)} ${pc.c[o]||0}건 → ${hc.c[o]||0}건`);
     L.push([`<div class="mom-line">4. 폐업처 건수${zl}: ${pc.cT}건 → <b>${hc.cT}건</b> ${cd?`<span class="${cd>0?'mom-up':'mom-dn'}">(${sgn(cd)}${Math.abs(cd)}건)</span>`:'<span class="mom-eq">(동일)</span>'}${cOff.length?` <span class="mom-eq">· ${cOff.join(', ')}</span>`:''}</div>`,
             `4. 폐업처 건수${zl}: ${pc.cT}건 → ${hc.cT}건${cd?` (${sgn(cd)}${Math.abs(cd)}건)`:' (동일)'}${cOff.length?`\n   ▪ ${cOff.join(', ')}`:''}`]);
-    const ex=(FSET[m]?RAW.filter(r=>isE(r,m)):[]).map(r=>`${shortO(r[0])} ${r[2]}`);
-    if(ex.length) L.push([`<div class="mom-line">5. 예외승인처: ${ex.length}건 <span class="mom-eq">· ${ex.join(', ')}</span></div>`,
-                         `5. 예외승인처: ${ex.length}건\n   ▪ ${ex.join(', ')}`]);
   } else {
     L.push([`<div class="mom-line mom-eq">3. 회전지연처·폐업처 건수: 전월 기록 없음</div>`, '']);
   }
